@@ -1,7 +1,17 @@
 import { Server, ServerRequestHandler } from '../server';
-// @ts-ignore
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { MultipartData } from '../util/multipartData';
+
+// Minimal structural versions of `VercelRequest`/`VercelResponse` from `@vercel/node`,
+// so the emitted declarations don't depend on that package being installed.
+interface VercelRequest extends IncomingMessage {
+  body: any;
+}
+
+interface VercelResponse extends ServerResponse {
+  send(body: any): VercelResponse;
+  status(statusCode: number): VercelResponse;
+}
 
 /**
  * A server for Vercel.

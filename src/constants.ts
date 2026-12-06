@@ -1113,7 +1113,9 @@ export enum ComponentType {
   /** A component to group checkboxes in. */
   CHECKBOX_GROUP = 22,
   /** A checkbox component. */
-  CHECKBOX = 23
+  CHECKBOX = 23,
+  /** A collapsible component. */
+  COLLAPSIBLE = 24
 }
 
 /** The types of component button styles. */
@@ -1283,6 +1285,34 @@ export interface ContainerComponent extends BaseComponent {
     | MediaGalleryComponent
     | SeparatorComponent
     | FileComponent
+    | CollapsibleComponent
+  )[];
+}
+
+/** A collapsible component. Requires the `IS_COMPONENTS_V2` message flag. */
+export interface CollapsibleComponent extends BaseComponent {
+  /** The type of component to use. */
+  type: ComponentType.COLLAPSIBLE;
+  /** The items to display in the collapsible. */
+  items: CollapsibleItem[];
+}
+
+/** An item inside a collapsible component. */
+export interface CollapsibleItem {
+  /** The title of this item. */
+  label: string;
+  /** The description of this item. */
+  description?: string;
+  /** Whether this item is expanded by default. */
+  expanded?: boolean;
+  /** The components shown when this item is expanded. */
+  components: (
+    | ComponentActionRow
+    | TextDisplayComponent
+    | SectionComponent
+    | MediaGalleryComponent
+    | SeparatorComponent
+    | FileComponent
   )[];
 }
 
@@ -1311,6 +1341,7 @@ export type AnyComponent =
   | SeparatorComponent
   | FileComponent
   | ContainerComponent
+  | CollapsibleComponent
   | LabelComponent
   | ComponentFileUpload
   | RadioGroupComponent

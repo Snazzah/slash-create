@@ -4,16 +4,22 @@ on:
     branches:
       - "*"
       - "!docs"
-  pull_request_target:
+  pull_request:
     branches:
       - "*"
       - "!docs"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   lint:
     name: Lint source code
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -39,6 +45,7 @@ jobs:
         continue-on-error: true
 
       - name: Upload analysis results to GitHub
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: oxlint-results.sarif

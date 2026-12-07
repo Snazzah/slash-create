@@ -4,13 +4,6 @@ on:
     branches:
       - "*"
       - "!docs"
-    paths:
-      - "src/**"
-      - ".oxlintrc.json"
-      - ".oxfmtrc.json"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - ".github/workflows/lint.yml"
   pull_request_target:
     branches:
       - "*"

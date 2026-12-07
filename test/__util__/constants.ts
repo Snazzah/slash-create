@@ -312,6 +312,36 @@ export const modalInteraction: ModalSubmitRequestData = {
   }
 };
 
+export const colorPickerModalInteraction: ModalSubmitRequestData = {
+  ...interactionDefaults,
+  type: InteractionType.MODAL_SUBMIT,
+  data: {
+    custom_id: 'modal',
+    components: [
+      {
+        id: 0,
+        type: ComponentType.LABEL,
+        component: {
+          id: 1,
+          type: ComponentType.COLOR_PICKER,
+          custom_id: 'color',
+          value: 0x5865f2
+        }
+      },
+      {
+        id: 2,
+        type: ComponentType.LABEL,
+        component: {
+          id: 3,
+          type: ComponentType.COLOR_PICKER,
+          custom_id: 'empty_color',
+          value: null
+        }
+      }
+    ]
+  }
+};
+
 export const basicCommands: ApplicationCommand[] = [
   {
     id: '1',

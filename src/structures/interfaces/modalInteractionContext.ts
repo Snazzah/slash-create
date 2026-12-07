@@ -24,7 +24,7 @@ export class ModalInteractionContext<
   readonly message?: Message;
 
   /** The values defined in the modal submission. */
-  readonly values: { [key: string]: string | string[] | boolean | null };
+  readonly values: { [key: string]: string | string[] | boolean | number | null };
 
   /**
    * @param creator The instantiating creator.
@@ -52,9 +52,9 @@ export class ModalInteractionContext<
   }
 
   static convertComponents(components: (ComponentActionRowResponse | ComponentLabelResponse)[]): {
-    [key: string]: string | string[];
+    [key: string]: string | string[] | number | null;
   } {
-    const values: { [key: string]: string | string[] } = {};
+    const values: { [key: string]: string | string[] | number | null } = {};
 
     for (const component of components) {
       if (component.type === ComponentType.ACTION_ROW) {

@@ -485,7 +485,7 @@ export interface DMModalSubmitRequestData {
   attachment_size_limit: number;
   data: {
     custom_id: string;
-    components: (ComponentActionRowResponse | ComponentLabelResponse)[];
+    components: (ComponentActionRowResponse | ComponentLabelResponse | ComponentTextDisplayResponse)[];
   };
 }
 
@@ -513,7 +513,7 @@ export interface GuildModalSubmitRequestData {
   attachment_size_limit: number;
   data: {
     custom_id: string;
-    components: (ComponentActionRowResponse | ComponentLabelResponse)[];
+    components: (ComponentActionRowResponse | ComponentLabelResponse | ComponentTextDisplayResponse)[];
   };
 }
 
@@ -1609,6 +1609,42 @@ export interface ComponentTextInputResponse {
 }
 
 /** @hidden */
+export interface ComponentFileUploadResponse {
+  type: ComponentType.FILE_UPLOAD;
+  custom_id: string;
+  id: number;
+  /** The IDs of the uploaded attachments. */
+  values: string[];
+}
+
+/** @hidden */
+export interface ComponentRadioGroupResponse {
+  type: ComponentType.RADIO_GROUP;
+  custom_id: string;
+  id: number;
+  /** The value of the selected option, or `null` if no option was selected. */
+  value: string | null;
+}
+
+/** @hidden */
+export interface ComponentCheckboxGroupResponse {
+  type: ComponentType.CHECKBOX_GROUP;
+  custom_id: string;
+  id: number;
+  /** The values of the checked options. */
+  values: string[];
+}
+
+/** @hidden */
+export interface ComponentCheckboxResponse {
+  type: ComponentType.CHECKBOX;
+  custom_id: string;
+  id: number;
+  /** Whether the checkbox was checked. */
+  value: boolean;
+}
+
+/** @hidden */
 export interface ComponentColorPickerResponse {
   type: ComponentType.COLOR_PICKER;
   custom_id: string;
@@ -1621,7 +1657,20 @@ export interface ComponentColorPickerResponse {
 export interface ComponentLabelResponse {
   type: ComponentType.LABEL;
   id: number;
-  component: ComponentSelectResponse | ComponentTextInputResponse | ComponentColorPickerResponse;
+  component:
+    | ComponentSelectResponse
+    | ComponentTextInputResponse
+    | ComponentFileUploadResponse
+    | ComponentRadioGroupResponse
+    | ComponentCheckboxGroupResponse
+    | ComponentCheckboxResponse
+    | ComponentColorPickerResponse;
+}
+
+/** @hidden */
+export interface ComponentTextDisplayResponse {
+  type: ComponentType.TEXT_DISPLAY;
+  id: number;
 }
 
 /** @hidden */

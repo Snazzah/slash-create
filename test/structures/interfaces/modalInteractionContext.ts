@@ -3,7 +3,7 @@ import 'mocha';
 const expect = chai.expect;
 import FakeTimers from '@sinonjs/fake-timers';
 
-import { creator, noop, modalInteraction, colorPickerModalInteraction } from '../../__util__/constants';
+import { creator, noop, modalInteraction, labelModalInteraction } from '../../__util__/constants';
 import { ModalInteractionContext } from '../../../src/structures/interfaces/modalInteractionContext';
 import { InteractionResponseType } from '../../../src/constants';
 
@@ -40,10 +40,20 @@ describe('ModalInteractionContext', () => {
       expect(ctx.customID).to.equal('modal');
     });
 
-    it('reads color picker values from labels', async () => {
-      const ctx = new ModalInteractionContext(creator, colorPickerModalInteraction, noop, undefined, undefined);
+    it('reads values from label components', async () => {
+      const ctx = new ModalInteractionContext(creator, labelModalInteraction, noop, undefined, undefined);
 
-      expect(ctx.values).to.deep.equal({ color: 0x5865f2, empty_color: null });
+      expect(ctx.values).to.deep.equal({
+        text: 'hi',
+        select: ['a'],
+        file: ['1'],
+        radio: 'a',
+        empty_radio: null,
+        checkboxes: ['a', 'b'],
+        checkbox: true,
+        color: 0x5865f2,
+        empty_color: null
+      });
     });
   });
 });

@@ -312,7 +312,7 @@ export const modalInteraction: ModalSubmitRequestData = {
   }
 };
 
-export const colorPickerModalInteraction: ModalSubmitRequestData = {
+export const labelModalInteraction: ModalSubmitRequestData = {
   ...interactionDefaults,
   type: InteractionType.MODAL_SUBMIT,
   data: {
@@ -320,19 +320,93 @@ export const colorPickerModalInteraction: ModalSubmitRequestData = {
     components: [
       {
         id: 0,
+        type: ComponentType.TEXT_DISPLAY
+      },
+      {
+        id: 1,
         type: ComponentType.LABEL,
         component: {
-          id: 1,
+          id: 2,
+          type: ComponentType.TEXT_INPUT,
+          custom_id: 'text',
+          value: 'hi'
+        }
+      },
+      {
+        id: 3,
+        type: ComponentType.LABEL,
+        component: {
+          id: 4,
+          type: ComponentType.STRING_SELECT,
+          custom_id: 'select',
+          values: ['a']
+        }
+      },
+      {
+        id: 5,
+        type: ComponentType.LABEL,
+        component: {
+          id: 6,
+          type: ComponentType.FILE_UPLOAD,
+          custom_id: 'file',
+          values: ['1']
+        }
+      },
+      {
+        id: 7,
+        type: ComponentType.LABEL,
+        component: {
+          id: 8,
+          type: ComponentType.RADIO_GROUP,
+          custom_id: 'radio',
+          value: 'a'
+        }
+      },
+      {
+        id: 9,
+        type: ComponentType.LABEL,
+        component: {
+          id: 10,
+          type: ComponentType.RADIO_GROUP,
+          custom_id: 'empty_radio',
+          value: null
+        }
+      },
+      {
+        id: 11,
+        type: ComponentType.LABEL,
+        component: {
+          id: 12,
+          type: ComponentType.CHECKBOX_GROUP,
+          custom_id: 'checkboxes',
+          values: ['a', 'b']
+        }
+      },
+      {
+        id: 13,
+        type: ComponentType.LABEL,
+        component: {
+          id: 14,
+          type: ComponentType.CHECKBOX,
+          custom_id: 'checkbox',
+          value: true
+        }
+      },
+      {
+        id: 15,
+        type: ComponentType.LABEL,
+        component: {
+          id: 16,
           type: ComponentType.COLOR_PICKER,
           custom_id: 'color',
           value: 0x5865f2
         }
       },
       {
-        id: 2,
+        id: 17,
         type: ComponentType.LABEL,
         component: {
-          id: 3,
+          id: 18,
           type: ComponentType.COLOR_PICKER,
           custom_id: 'empty_color',
           value: null

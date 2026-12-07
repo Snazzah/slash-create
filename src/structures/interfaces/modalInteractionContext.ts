@@ -1,6 +1,7 @@
 import {
   ComponentActionRowResponse,
   ComponentLabelResponse,
+  ComponentTextDisplayResponse,
   ComponentType,
   InitialCallbackResponse,
   InteractionResponseType,
@@ -51,10 +52,12 @@ export class ModalInteractionContext<
     if (useTimeout) this._timeout = setTimeout(() => this.defer(false), 2000);
   }
 
-  static convertComponents(components: (ComponentActionRowResponse | ComponentLabelResponse)[]): {
-    [key: string]: string | string[] | number | null;
+  static convertComponents(
+    components: (ComponentActionRowResponse | ComponentLabelResponse | ComponentTextDisplayResponse)[]
+  ): {
+    [key: string]: string | string[] | boolean | number | null;
   } {
-    const values: { [key: string]: string | string[] | number | null } = {};
+    const values: { [key: string]: string | string[] | boolean | number | null } = {};
 
     for (const component of components) {
       if (component.type === ComponentType.ACTION_ROW) {

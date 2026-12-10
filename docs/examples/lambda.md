@@ -67,7 +67,7 @@ To keep your Lambda running after calling `.defer()` or sending the initial HTTP
 ### Additional notes
 - Please note that **syncing your commands in the Lambda handler is not recommended** because AWS will destroy and recreate your execution environment as needed, which could lead to a lot of unnecessary requests to the Discord API.
   - A more efficient approach would be to create a separate function for syncing the commands and removing `syncCommands()` from the handler.
-- Without `{ streaming: true }` (buffered `callback` mode, such as with API Gateway HTTP API v2), AWS Lambda uses a traditional buffered HTTP request/response architecture:
+- Without `{ streaming: true }` (default buffered mode, such as with API Gateway HTTP API v2), AWS Lambda uses a traditional buffered HTTP request/response architecture:
   - This means you only have the ability to send a single response (`.defer()` or `.send()`) for each incoming interaction.
   - For the same reason, a `.defer()` will not be actually sent until the lambda terminates, so you shouldn't perform a long-running operation after you `.defer()`.
   - If you need to defer and *then* send a follow-up in buffered mode, you will have to call `.defer()`, and then trigger some sort of side effect that calls one of the non-response methods such as `.sendFollowUp()` **from another source**.

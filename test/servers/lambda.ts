@@ -71,36 +71,33 @@ describe('AWSLambdaServer', () => {
   });
 
   describe('buffered mode', () => {
-    it('exports the handler on the default and custom target names', () => {
+    it('exports a 2-argument async handler compatible with AWS Lambda Node.js 24+ on default and custom targets', () => {
       const defaultExports: Record<string, any> = {};
       const defaultServer = new AWSLambdaServer(defaultExports);
       expect(defaultServer.alreadyListening).to.equal(true);
       expect(defaultExports.interactions).to.be.a('function');
+      expect(defaultExports.interactions.length).to.equal(2);
 
       const customExports: Record<string, any> = {};
       new AWSLambdaServer(customExports, 'customTarget');
       expect(customExports.customTarget).to.be.a('function');
+      expect(customExports.customTarget.length).to.equal(2);
     });
 
-    it('rejects non-2.0 payload events', () => {
+    it('rejects non-2.0 payload events', async () => {
       const moduleExports: Record<string, any> = {};
       new AWSLambdaServer(moduleExports);
 
-      let callbackErr: unknown;
-      moduleExports.interactions({ version: '1.0' }, mockContext, (err: unknown) => {
-        callbackErr = err;
-      });
-      expect(callbackErr).to.equal('Only payload format version 2.0 is supported.');
+      await expect(moduleExports.interactions({ version: '1.0' }, mockContext)).to.be.rejectedWith(
+        'Only payload format version 2.0 is supported.'
+      );
     });
 
-    it('returns 503 when no handler is registered', () => {
+    it('returns 503 when no handler is registered', async () => {
       const moduleExports: Record<string, any> = {};
       new AWSLambdaServer(moduleExports);
 
-      let result: any;
-      moduleExports.interactions({ version: '2.0', headers: {} }, mockContext, (_err: unknown, res: any) => {
-        result = res;
-      });
+      const result = await moduleExports.interactions({ version: '2.0', headers: {} }, mockContext);
       expect(result).to.deep.equal({ statusCode: 503, body: 'Server has no handler.' });
     });
 
@@ -119,21 +116,19 @@ describe('AWSLambdaServer', () => {
       });
 
       const raw = JSON.stringify({ hello: 'world' });
-      const result = await new Promise<any>((resolve, reject) => {
-        moduleExports.interactions(
-          {
-            version: '2.0',
-            headers: { 'X-Test': 'one,two' },
-            body: raw
-          },
-          mockContext,
-          (err: unknown, res: any) => (err ? reject(err) : resolve(res))
-        );
-      });
+      const result = await moduleExports.interactions(
+        {
+          version: '2.0',
+          headers: { 'X-Test': 'one,two' },
+          body: raw
+        },
+        mockContext
+      );
 
       expect(capturedRequest.headers).to.deep.equal({ 'x-test': ['one', 'two'] });
       expect(capturedRequest.body).to.deep.equal({ hello: 'world' });
       expect(capturedRequest.rawBody).to.equal(raw);
+      expect(capturedRequest.response).to.equal(null);
       expect(result).to.deep.equal({
         statusCode: 202,
         headers: { 'x-custom': 'a,b', 'Content-Type': 'application/json' },
@@ -152,11 +147,7 @@ describe('AWSLambdaServer', () => {
         });
       });
 
-      const result = await new Promise<any>((resolve, reject) => {
-        moduleExports.interactions({ version: '2.0', headers: {}, body: '{}' }, mockContext, (err: unknown, res: any) =>
-          err ? reject(err) : resolve(res)
-        );
-      });
+      const result = await moduleExports.interactions({ version: '2.0', headers: {}, body: '{}' }, mockContext);
 
       expect(result.statusCode).to.equal(200);
       expect(result.isBase64Encoded).to.equal(true);
@@ -167,19 +158,12 @@ describe('AWSLambdaServer', () => {
       expect(decoded).to.include('"content":"hi"');
     });
 
-    it('returns 400 on invalid JSON body in buffered mode', () => {
+    it('returns 400 on invalid JSON body in buffered mode', async () => {
       const moduleExports: Record<string, any> = {};
       const server = new AWSLambdaServer(moduleExports);
       server.createEndpoint('/interactions', async () => {});
 
-      let result: any;
-      moduleExports.interactions(
-        { version: '2.0', headers: {}, body: '{not-json' },
-        mockContext,
-        (_err: unknown, res: any) => {
-          result = res;
-        }
-      );
+      const result = await moduleExports.interactions({ version: '2.0', headers: {}, body: '{not-json' }, mockContext);
 
       expect(result).to.deep.equal({
         statusCode: 400,
@@ -201,18 +185,15 @@ describe('AWSLambdaServer', () => {
       });
 
       const raw = JSON.stringify({ ping: 'pong' });
-      const result = await new Promise<any>((resolve, reject) => {
-        moduleExports.interactions(
-          {
-            version: '2.0',
-            headers: {},
-            body: Buffer.from(raw).toString('base64'),
-            isBase64Encoded: true
-          },
-          mockContext,
-          (err: unknown, res: any) => (err ? reject(err) : resolve(res))
-        );
-      });
+      const result = await moduleExports.interactions(
+        {
+          version: '2.0',
+          headers: {},
+          body: Buffer.from(raw).toString('base64'),
+          isBase64Encoded: true
+        },
+        mockContext
+      );
 
       expect(capturedRequest.rawBody).to.equal(raw);
       expect(capturedRequest.body).to.deep.equal({ ping: 'pong' });
@@ -224,27 +205,22 @@ describe('AWSLambdaServer', () => {
       });
     });
 
-    it('supports explicit streaming: false, null events, and empty request bodies in buffered mode', async () => {
+    it('supports explicit streaming: false, null events, empty bodies, duplicate responds, and 204 fallback', async () => {
       const moduleExports: Record<string, any> = {};
       const server = new AWSLambdaServer(moduleExports, 'interactions', { streaming: false });
 
-      let nullErr: unknown;
-      moduleExports.interactions(null, mockContext, (err: unknown) => {
-        nullErr = err;
-      });
-      expect(nullErr).to.equal('Only payload format version 2.0 is supported.');
+      await expect(moduleExports.interactions(null, mockContext)).to.be.rejectedWith(
+        'Only payload format version 2.0 is supported.'
+      );
 
       let capturedRequest: any;
       server.createEndpoint('/interactions', async (treq, respond) => {
         capturedRequest = treq;
         await respond({ status: 202 });
+        await respond({ status: 500, body: { ignored: true } });
       });
 
-      const result = await new Promise<any>((resolve, reject) => {
-        moduleExports.interactions({ version: '2.0', headers: {} }, mockContext, (err: unknown, res: any) =>
-          err ? reject(err) : resolve(res)
-        );
-      });
+      const result = await moduleExports.interactions({ version: '2.0', headers: {} }, mockContext);
 
       expect(capturedRequest.rawBody).to.equal('');
       expect(capturedRequest.body).to.deep.equal({});
@@ -252,6 +228,52 @@ describe('AWSLambdaServer', () => {
         statusCode: 202,
         headers: { 'Content-Type': 'application/json' },
         body: undefined
+      });
+
+      server.createEndpoint('/interactions', async () => {});
+      const emptyResult = await moduleExports.interactions({ version: '2.0', headers: {}, body: '{}' }, mockContext);
+      expect(emptyResult).to.deep.equal({ statusCode: 204 });
+    });
+
+    it('handles end-to-end SlashCreator PING, invalid signature, and command replies without callbacks', async () => {
+      const keyPair = nacl.sign.keyPair();
+      const moduleExports: Record<string, any> = {};
+      const creator = new SlashCreator({
+        applicationID: '1',
+        publicKey: Buffer.from(keyPair.publicKey).toString('hex')
+      });
+      creator.withServer(new AWSLambdaServer(moduleExports));
+      creator.registerCommand(
+        createBasicCommand({ name: 'hi-cmd' }, [], async (ctx) => {
+          await ctx.send('hello async lambda');
+        })
+      );
+
+      const badSigRes = await moduleExports.interactions(
+        {
+          version: '2.0',
+          headers: { 'x-signature-ed25519': '00'.repeat(64), 'x-signature-timestamp': '1700000000' },
+          body: JSON.stringify({ type: InteractionType.PING })
+        },
+        mockContext
+      );
+      expect(badSigRes.statusCode).to.equal(401);
+
+      const cmdBody = JSON.stringify({
+        ...basicInteraction,
+        data: { ...basicInteraction.data, name: 'hi-cmd' }
+      });
+      const cmdRes = await moduleExports.interactions(
+        {
+          version: '2.0',
+          headers: signRequest(cmdBody, keyPair),
+          body: cmdBody
+        },
+        mockContext
+      );
+      expect(cmdRes.statusCode).to.equal(200);
+      expect(JSON.parse(cmdRes.body)).to.deep.include({
+        type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE
       });
     });
   });

@@ -144,21 +144,25 @@ export class AWSLambdaServer extends Server {
 
     let responded = false;
     let result: APIGatewayProxyStructuredResultV2 | undefined;
-    await this._handler(
-      { ...parsed, request: event, response: null },
-      async (response) => {
-        if (responded) return;
-        responded = true;
-        const payload = this._serializeResponse(response, true);
-        result = {
-          statusCode: payload.statusCode,
-          headers: payload.headers,
-          body: payload.body as string | undefined,
-          ...(payload.isBase64Encoded ? { isBase64Encoded: true } : {})
-        };
-      },
-      context
-    );
+    try {
+      await this._handler(
+        { ...parsed, request: event, response: null },
+        async (response) => {
+          if (responded) return;
+          responded = true;
+          const payload = this._serializeResponse(response, true);
+          result = {
+            statusCode: payload.statusCode,
+            headers: payload.headers,
+            body: payload.body as string | undefined,
+            ...(payload.isBase64Encoded ? { isBase64Encoded: true } : {})
+          };
+        },
+        context
+      );
+    } catch (e) {
+      if (!responded) throw e;
+    }
 
     return result ?? { statusCode: 204 };
   }

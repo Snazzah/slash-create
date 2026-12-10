@@ -7,14 +7,18 @@ import {
   PartialApplicationCommand,
   PermissionNames
 } from './constants';
-import { CommandContext } from './structures/interfaces/commandContext';
+import { CommandContext, CommandOptionsInput } from './structures/interfaces/commandContext';
 import { BaseSlashCreator } from './creator';
 import { oneLine, validateOptions } from './util';
 import { AutocompleteContext } from './structures/interfaces/autocompleteContext';
 import { Permissions } from './structures/permissions';
 
 /** Represents a Discord slash command. */
-export class SlashCommand<T = any> {
+export class SlashCommand<
+  T = any,
+  ServerContext extends any = any,
+  CommandOpts extends CommandOptionsInput | undefined = any
+> {
   /** The command's name. */
   readonly commandName: string;
   /** The localiztions for the command name. */
@@ -85,17 +89,19 @@ export class SlashCommand<T = any> {
     if (opts.nameLocalizations) this.nameLocalizations = opts.nameLocalizations;
     if (opts.description) this.description = opts.description;
     if (opts.descriptionLocalizations) this.descriptionLocalizations = opts.descriptionLocalizations;
-    this.options = opts.options;
-    if (opts.guildIDs) this.guildIDs = typeof opts.guildIDs == 'string' ? [opts.guildIDs] : opts.guildIDs;
+    this.options = opts.options ? ([...opts.options] as ApplicationCommandOption[]) : undefined;
+    if (opts.guildIDs) this.guildIDs = typeof opts.guildIDs == 'string' ? [opts.guildIDs] : [...opts.guildIDs];
     if (opts.handler) this.handler = opts.handler;
-    this.requiredPermissions = opts.requiredPermissions;
+    this.requiredPermissions = opts.requiredPermissions ? [...opts.requiredPermissions] : undefined;
     this.forcePermissions = typeof opts.forcePermissions === 'boolean' ? opts.forcePermissions : false;
     this.nsfw = typeof opts.nsfw === 'boolean' ? opts.nsfw : false;
     this.throttling = opts.throttling;
     this.unknown = opts.unknown || false;
     this.deferEphemeral = opts.deferEphemeral || false;
-    this.contexts = opts.contexts || [];
-    this.integrationTypes = opts.integrationTypes || [ApplicationIntegrationType.GUILD_INSTALL];
+    this.contexts = opts.contexts ? [...opts.contexts] : [];
+    this.integrationTypes = opts.integrationTypes
+      ? [...opts.integrationTypes]
+      : [ApplicationIntegrationType.GUILD_INSTALL];
     this.dmPermission =
       typeof opts.dmPermission === 'boolean'
         ? opts.dmPermission
@@ -177,7 +183,7 @@ export class SlashCommand<T = any> {
    * @param ctx The triggering context
    * @return {boolean|string} Whether the member has permission, or an error message to respond with if they don't
    */
-  hasPermission(ctx: CommandContext): boolean | string {
+  hasPermission(ctx: CommandContext<ServerContext, CommandOpts>): boolean | string {
     if (this.requiredPermissions && this.forcePermissions && ctx.member) {
       const missing = ctx.member.permissions.missing(this.requiredPermissions);
       if (missing.length > 0) {
@@ -205,7 +211,7 @@ export class SlashCommand<T = any> {
    * - permission: `response` ({@link string}) to send
    * - throttling: `throttle` ({@link Object}), `remaining` ({@link number}) time in seconds
    */
-  onBlock(ctx: CommandContext, reason: string, data?: any): any {
+  onBlock(ctx: CommandContext<ServerContext, CommandOpts>, reason: string, data?: any): any {
     switch (reason) {
       case 'permission': {
         if (data.response) return ctx.send({ content: data.response, ephemeral: true });
@@ -232,7 +238,7 @@ export class SlashCommand<T = any> {
    * @param err Error that was thrown
    * @param ctx Command context the command is running from
    */
-  onError(err: Error, ctx: CommandContext): any {
+  onError(err: Error, ctx: CommandContext<ServerContext, CommandOpts>): any {
     if (!ctx.expired && !ctx.initiallyResponded)
       return ctx.send({ content: 'An error occurred while running the command.', ephemeral: true });
   }
@@ -251,7 +257,7 @@ export class SlashCommand<T = any> {
    * Called in order to throttle command usages before running.
    * @param ctx The context being throttled
    */
-  async throttle(ctx: CommandContext): Promise<ThrottleResult | null> {
+  async throttle(ctx: CommandContext<ServerContext, CommandOpts>): Promise<ThrottleResult | null> {
     if (!this.throttling) return null;
     const userID = ctx.user.id;
 
@@ -287,7 +293,7 @@ export class SlashCommand<T = any> {
    * @param ctx The context of the interaction
    */
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  async run(ctx: CommandContext): Promise<any> {
+  async run(ctx: CommandContext<ServerContext, CommandOpts>): Promise<any> {
     throw new Error(`${this.constructor.name} doesn't have a run() method.`);
   }
 
@@ -296,7 +302,7 @@ export class SlashCommand<T = any> {
    * @param ctx The context of the interaction
    */
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  async autocomplete(ctx: AutocompleteContext): Promise<any> {
+  async autocomplete(ctx: AutocompleteContext<ServerContext>): Promise<any> {
     throw new Error(`${this.constructor.name} doesn't have a autocomplete() method.`);
   }
 
@@ -306,7 +312,7 @@ export class SlashCommand<T = any> {
    * @param ctx The context of the interaction
    * @private
    */
-  finalize(response: any, ctx: CommandContext): any {
+  finalize(response: any, ctx: CommandContext<ServerContext, CommandOpts>): any {
     if (!response && !ctx.initiallyResponded) return;
 
     if (typeof response === 'string' || (response && response.constructor && response.constructor.name === 'Object'))
@@ -363,7 +369,9 @@ export class SlashCommand<T = any> {
 export const Command = SlashCommand;
 
 /** The options for a {@link SlashCommand}. */
-export interface SlashCommandOptions {
+export interface SlashCommandOptions<
+  TOptions extends readonly ApplicationCommandOption[] = readonly ApplicationCommandOption[]
+> {
   /** The type of command this is. Defaults to chat input, or a regular slash command. */
   type?: ApplicationCommandType;
   /** The name of the command. */
@@ -375,13 +383,13 @@ export interface SlashCommandOptions {
   /** The localiztions for the command description. */
   descriptionLocalizations?: Record<string, string>;
   /** The guild ID(s) that this command will be assigned to. */
-  guildIDs?: string | string[];
+  guildIDs?: string | readonly string[];
   /** The default member permissions required to use the command. Use an empty array to resemble a `false` default permission. */
-  requiredPermissions?: string[];
+  requiredPermissions?: readonly string[];
   /** Whether to check the member's permission within command execution, regardless of admin-set command permissions. */
   forcePermissions?: boolean;
   /** The command's options. */
-  options?: ApplicationCommandOption[];
+  options?: TOptions;
   /** The throttling options for the command. */
   throttling?: ThrottlingOptions;
   /** Whether this command is used for unknown commands. */
@@ -396,9 +404,9 @@ export interface SlashCommandOptions {
   /** Whether this command is age-restricted. `false` by default. */
   nsfw?: boolean;
   /** The contexts where this command is available. */
-  integrationTypes?: ApplicationIntegrationType[];
+  integrationTypes?: readonly ApplicationIntegrationType[];
   /** The contexts where this command can be used. */
-  contexts?: InteractionContextType[];
+  contexts?: readonly InteractionContextType[];
   /** For entry point commands, whether to have the application or Discord handle this command. */
   handler?: EntryPointHandlerType;
 }

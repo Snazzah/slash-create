@@ -47,7 +47,7 @@ export function oneLine(strings: string | TemplateStringsArray, ..._: any[]) {
     .trim();
 }
 
-export function validateOptions(options: ApplicationCommandOption[], prefix = 'options') {
+export function validateOptions(options: readonly ApplicationCommandOption[], prefix = 'options') {
   function throwError(error = Error, index: number, reason: string, suffix = '') {
     throw new error(`Command ${prefix}[${index}]${suffix}: ${reason}`);
   }

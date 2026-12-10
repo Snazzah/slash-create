@@ -281,7 +281,7 @@ export interface ApplicationCommandOptionSubCommand extends Omit<ApplicationComm
   /** The type of option this one is. */
   type: CommandOptionType.SUB_COMMAND | CommandOptionType.SUB_COMMAND_GROUP;
   /** The sub-options for the option. This can only be used for sub-commands and sub-command groups. */
-  options?: ApplicationCommandOption[];
+  options?: readonly ApplicationCommandOption[];
 }
 
 /**
@@ -291,7 +291,7 @@ export interface ApplicationCommandOptionArgument extends Omit<ApplicationComman
   /** The type of option this one is. */
   type: CommandOptionType.STRING | CommandOptionType.INTEGER | CommandOptionType.NUMBER;
   /** The choices of the option. If set, these are the only values a user can pick from. */
-  choices?: ApplicationCommandOptionChoice[];
+  choices?: readonly ApplicationCommandOptionChoice[];
 }
 
 /**
@@ -311,7 +311,7 @@ export interface ApplicationCommandOptionChannel extends Omit<ApplicationCommand
   /** The type of option this one is. */
   type: CommandOptionType.CHANNEL;
   /** An array of channel types this option can be. */
-  channel_types?: ChannelType[];
+  channel_types?: readonly ChannelType[];
 }
 
 /**
@@ -349,7 +349,7 @@ export interface ApplicationCommandOptionAttachment extends Omit<ApplicationComm
   /** The type of option this one is. */
   type: CommandOptionType.ATTACHMENT;
   /** File types to filter for; can be `image`, `video`, `audio`, or any dot-prefixed extension such as `.pdf`; max 10 */
-  file_types?: FileTypeFilter[];
+  file_types?: readonly FileTypeFilter[];
 }
 
 /** An option in an application command. */

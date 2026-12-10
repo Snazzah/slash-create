@@ -1,7 +1,12 @@
 import { Response, Server, ServerRequestHandler } from '../server';
 import { joinHeaders, splitHeaders } from '../util/lambdaHeaders';
 // @ts-ignore
-import type { APIGatewayProxyCallbackV2, APIGatewayProxyEvent, APIGatewayProxyEventV2, Context } from 'aws-lambda';
+import type {
+  APIGatewayProxyEvent,
+  APIGatewayProxyEventV2,
+  APIGatewayProxyStructuredResultV2,
+  Context
+} from 'aws-lambda';
 import type { Writable } from 'node:stream';
 import { finished } from 'node:stream/promises';
 import { MultipartData } from '../util/multipartData';
@@ -115,38 +120,47 @@ export class AWSLambdaServer extends Server {
 
   // --- 3. Buffered Mode Handler ---
 
-  private _onRequest(event: APIGatewayProxyEventV2, context: Context, callback: APIGatewayProxyCallbackV2) {
+  private async _onRequest(
+    event: APIGatewayProxyEventV2,
+    context: Context
+  ): Promise<APIGatewayProxyStructuredResultV2> {
     if (event?.version !== '2.0') {
-      return callback('Only payload format version 2.0 is supported.');
+      throw new Error('Only payload format version 2.0 is supported.');
     }
     if (!this._handler) {
-      return callback(null, { statusCode: 503, body: 'Server has no handler.' });
+      return { statusCode: 503, body: 'Server has no handler.' };
     }
 
     let parsed: ReturnType<AWSLambdaServer['_parseEvent']>;
     try {
       parsed = this._parseEvent(event);
     } catch {
-      return callback(null, {
+      return {
         statusCode: 400,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ error: 'Invalid JSON body.' })
-      });
+      };
     }
 
-    this._handler(
-      { ...parsed, request: event, response: callback },
+    let responded = false;
+    let result: APIGatewayProxyStructuredResultV2 | undefined;
+    await this._handler(
+      { ...parsed, request: event, response: null },
       async (response) => {
+        if (responded) return;
+        responded = true;
         const payload = this._serializeResponse(response, true);
-        callback(null, {
+        result = {
           statusCode: payload.statusCode,
           headers: payload.headers,
           body: payload.body as string | undefined,
           ...(payload.isBase64Encoded ? { isBase64Encoded: true } : {})
-        });
+        };
       },
       context
     );
+
+    return result ?? { statusCode: 204 };
   }
 
   // --- 4. Streaming Mode Handler ---

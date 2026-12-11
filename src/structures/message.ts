@@ -76,6 +76,8 @@ export class Message<Kind extends 'snapshot' | '' = ''> {
   readonly interaction?: MessageInteraction;
   /** The metadata of the interaction this message is apart of */
   readonly interactionMetadata?: MessageInteractionMetadata;
+  /** The user who added the bot for a bot join message */
+  readonly actor?: User;
 
   /** The context that created the message class */
   private readonly _ctx?: MessageInteractionContext;
@@ -110,6 +112,7 @@ export class Message<Kind extends 'snapshot' | '' = ''> {
     this.mentionedEveryone = data.mention_everyone ?? false;
     this.tts = data.tts ?? false;
     this.pinned = data.pinned ?? false;
+    if (data.actor) this.actor = new User(data.actor, creator);
     if (data.call)
       this.call = {
         participants: data.call.participants,
@@ -573,4 +576,5 @@ export interface MessageData {
     type: MessageActivityType;
     party_id?: string;
   };
+  actor?: UserObject;
 }

@@ -1119,7 +1119,9 @@ export enum ComponentType {
   /** An overflow menu component. */
   OVERFLOW_MENU = 25,
   /** A menu action item component, used inside overflow menus. */
-  MENU_ACTION_ITEM = 26
+  MENU_ACTION_ITEM = 26,
+  /** A color picker component. */
+  COLOR_PICKER = 28
 }
 
 /** The types of component button styles. */
@@ -1356,6 +1358,7 @@ export interface LabelComponent {
     | RadioGroupComponent
     | CheckboxGroupComponent
     | CheckboxComponent
+    | ColorPickerComponent
     | Omit<ComponentTextInput, 'label'>;
 }
 
@@ -1378,7 +1381,8 @@ export type AnyComponent =
   | CheckboxGroupComponent
   | CheckboxComponent
   | OverflowMenuComponent
-  | AnyMenuActionItemComponent;
+  | AnyMenuActionItemComponent
+  | ColorPickerComponent;
 
 /** A row of components. */
 export interface ComponentActionRow {
@@ -1678,6 +1682,19 @@ export interface CheckboxComponent {
   default?: boolean;
 }
 
+export interface ColorPickerComponent {
+  /** The type of component to use. */
+  type: ComponentType.COLOR_PICKER;
+  /** Optional component identifier */
+  id?: number;
+  /** The identifier of the input. */
+  custom_id: string;
+  /** Whether a color is required to submit the modal. */
+  required?: boolean;
+  /** The color selected by default, as a 24-bit RGB integer (e.g. `0x5865f2`). */
+  default?: number;
+}
+
 /** @hidden */
 export interface ComponentSelectResponse {
   type:
@@ -1736,6 +1753,15 @@ export interface ComponentCheckboxResponse {
 }
 
 /** @hidden */
+export interface ComponentColorPickerResponse {
+  type: ComponentType.COLOR_PICKER;
+  custom_id: string;
+  id: number;
+  /** The selected color as a 24-bit RGB integer, or `null` if no color was selected. */
+  value: number | null;
+}
+
+/** @hidden */
 export interface ComponentLabelResponse {
   type: ComponentType.LABEL;
   id: number;
@@ -1745,7 +1771,8 @@ export interface ComponentLabelResponse {
     | ComponentFileUploadResponse
     | ComponentRadioGroupResponse
     | ComponentCheckboxGroupResponse
-    | ComponentCheckboxResponse;
+    | ComponentCheckboxResponse
+    | ComponentColorPickerResponse;
 }
 
 /** @hidden */

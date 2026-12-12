@@ -1210,6 +1210,20 @@ export interface TextDisplayComponent extends BaseComponent {
   content: string;
 }
 
+/** The sizes of thumbnail components. */
+export enum ThumbnailSize {
+  /** A large, responsive thumbnail. */
+  LARGE_RESPONSIVE = 0,
+  /** A large thumbnail. */
+  LARGE = 1,
+  /** A medium, responsive thumbnail. */
+  MEDIUM_RESPONSIVE = 2,
+  /** A medium thumbnail. */
+  MEDIUM = 3,
+  /** A small thumbnail. */
+  SMALL = 4
+}
+
 /** A thumbnail component. */
 export interface ThumbnailComponent extends BaseComponent {
   /** The type of component to use. */
@@ -1220,6 +1234,8 @@ export interface ThumbnailComponent extends BaseComponent {
   description?: string;
   /** Whether to make the thumbnail a spoiler. */
   spoiler?: boolean;
+  /** The size of the thumbnail. Defaults to `LARGE_RESPONSIVE`. */
+  size?: ThumbnailSize;
 }
 
 /** A media gallery item. */

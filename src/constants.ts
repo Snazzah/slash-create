@@ -1113,7 +1113,9 @@ export enum ComponentType {
   /** A component to group checkboxes in. */
   CHECKBOX_GROUP = 22,
   /** A checkbox component. */
-  CHECKBOX = 23
+  CHECKBOX = 23,
+  /** A section component with leading and trailing accessories. */
+  SECTION_V2 = 29
 }
 
 /** The types of component button styles. */
@@ -1200,6 +1202,18 @@ export interface SectionComponent extends BaseComponent {
   /** The components included in this component. */
   components: TextDisplayComponent[];
   accessory: ThumbnailComponent | AnyComponentButton;
+}
+
+/** A section component with leading and trailing accessories. Requires the `IS_COMPONENTS_V2` message flag. */
+export interface SectionV2Component extends BaseComponent {
+  /** The type of component to use. */
+  type: ComponentType.SECTION_V2;
+  /** The components included in this component. */
+  components: TextDisplayComponent[];
+  /** The accessory to show before the components. */
+  leading_accessory?: ThumbnailComponent;
+  /** The accessory to show after the components. */
+  trailing_accessory?: ThumbnailComponent | AnyComponentButton;
 }
 
 /** A text display component. */
@@ -1296,6 +1310,7 @@ export interface ContainerComponent extends BaseComponent {
     | ComponentActionRow
     | TextDisplayComponent
     | SectionComponent
+    | SectionV2Component
     | MediaGalleryComponent
     | SeparatorComponent
     | FileComponent
@@ -1322,6 +1337,7 @@ export type AnyComponent =
   | AnySelectComponent
   | ComponentTextInput
   | SectionComponent
+  | SectionV2Component
   | TextDisplayComponent
   | MediaGalleryComponent
   | SeparatorComponent

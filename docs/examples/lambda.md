@@ -17,8 +17,9 @@ const creator = new SlashCreator({
     token: process.env.DISCORD_BOT_TOKEN
 });
 
-// The first argument is required, the second argument is the name or "target" of the export.
-// It defaults to 'interactions', so it would not be strictly necessary here.
+// The first argument is required, the second argument is the name or "target" of the export
+// (defaults to 'interactions'). Pass `{ streaming: true }` as the third argument when using
+// AWS Lambda response streaming (see the Response Streaming section below).
 creator.withServer(new AWSLambdaServer(module.exports, 'interactions'))
 
 await creator.registerCommandsIn(path.join(__dirname, 'commands'));
@@ -51,12 +52,24 @@ upload.zip
 16. Save it as Interactions Endpoint URL in the Discord Developer Portal
 17. Everything should work fine!
 
+### Response Streaming (Recommended for `defer()` / `sendFollowUp()`)
+To keep your Lambda running after calling `.defer()` or sending the initial HTTP response (so slow commands can finish and call `.send()` / `.sendFollowUp()` inside the same Lambda):
+
+1. Enable streaming in `AWSLambdaServer`:
+   ```js
+   creator.withServer(new AWSLambdaServer(module.exports, 'interactions', { streaming: true }));
+   ```
+2. Expose your Lambda using a **streaming-capable AWS trigger**:
+   - **Lambda Function URL (simplest):** Under *Configuration* &rarr; *Function URL*, set **Invoke mode** to **`RESPONSE_STREAM`** (uses payload format 2.0).
+   - **API Gateway REST API (v1):** Configure proxy integration with `responseTransferMode: STREAM` pointing to Lambda's streaming invocation path.
+   - **Note on API Gateway HTTP API (v2):** API Gateway HTTP API (v2) **does not support response streaming** and always buffers the full response until the Lambda finishes — if you must use HTTP API (v2), use the buffered mode (without `{ streaming: true }`) and the two-Lambda workaround below.
+
 ### Additional notes
 - Please note that **syncing your commands in the Lambda handler is not recommended** because AWS will destroy and recreate your execution environment as needed, which could lead to a lot of unnecessary requests to the Discord API.
   - A more efficient approach would be to create a separate function for syncing the commands and removing `syncCommands()` from the handler.
-- Unlike when running a bot user, AWS Lambda and other endpoint webhooks use a traditional HTTP request/response architecture.
+- Without `{ streaming: true }` (default buffered mode, such as with API Gateway HTTP API v2), AWS Lambda uses a traditional buffered HTTP request/response architecture:
   - This means you only have the ability to send a single response (`.defer()` or `.send()`) for each incoming interaction.
   - For the same reason, a `.defer()` will not be actually sent until the lambda terminates, so you shouldn't perform a long-running operation after you `.defer()`.
-  - If you need to defer and *then* send a follow-up, you will have call `.defer()`, and then trigger some sort of side effect that calls one of the non-response methods such as `.sendFollowUp()` **from another source**.
-  - For example, with Lambda, you will likely need to invoke a second, different lambda, pass it a payload that includes the interaction you're handling, and then call `.defer()`.
+  - If you need to defer and *then* send a follow-up in buffered mode, you will have to call `.defer()`, and then trigger some sort of side effect that calls one of the non-response methods such as `.sendFollowUp()` **from another source**.
+  - For example, in buffered mode, you will likely need to invoke a second, different lambda, pass it a payload that includes the interaction you're handling, and then call `.defer()`.
   - This second lambda can then perform a long-running query and then call `.sendFollowUp()`

@@ -391,6 +391,26 @@ export const labelModalInteraction: ModalSubmitRequestData = {
           custom_id: 'checkbox',
           value: true
         }
+      },
+      {
+        id: 15,
+        type: ComponentType.LABEL,
+        component: {
+          id: 16,
+          type: ComponentType.COLOR_PICKER,
+          custom_id: 'color',
+          value: 0x5865f2
+        }
+      },
+      {
+        id: 17,
+        type: ComponentType.LABEL,
+        component: {
+          id: 18,
+          type: ComponentType.COLOR_PICKER,
+          custom_id: 'empty_color',
+          value: null
+        }
       }
     ]
   }

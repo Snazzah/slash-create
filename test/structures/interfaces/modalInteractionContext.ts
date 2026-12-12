@@ -50,7 +50,9 @@ describe('ModalInteractionContext', () => {
         radio: 'a',
         empty_radio: null,
         checkboxes: ['a', 'b'],
-        checkbox: true
+        checkbox: true,
+        color: 0x5865f2,
+        empty_color: null
       });
     });
   });

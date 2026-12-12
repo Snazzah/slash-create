@@ -8,6 +8,7 @@ import { SlashCreator } from '../src/node/creator';
 import { FastifyServer } from '../src/servers/fastify';
 import { GatewayServer } from '../src/servers/gateway';
 import { GCFServer } from '../src/servers/gcf';
+import { AWSLambdaServer } from '../src/servers/lambda';
 import { ApplicationCommandType } from '../src/constants';
 import { createBasicCommand } from './__util__/commands';
 import { basicCommands } from './__util__/constants';
@@ -456,6 +457,17 @@ describe('SlashCreator', () => {
       });
 
       creator.withServer(new GatewayServer(() => {}));
+
+      return expect(creator.startServer()).to.eventually.be.rejected;
+    });
+
+    it('throws when used on AWSLambdaServer', () => {
+      const creator = new SlashCreator({
+        applicationID: '1',
+        publicKey: 'abc'
+      });
+
+      creator.withServer(new AWSLambdaServer({}));
 
       return expect(creator.startServer()).to.eventually.be.rejected;
     });

@@ -1113,7 +1113,15 @@ export enum ComponentType {
   /** A component to group checkboxes in. */
   CHECKBOX_GROUP = 22,
   /** A checkbox component. */
-  CHECKBOX = 23
+  CHECKBOX = 23,
+  /** A collapsible component. */
+  COLLAPSIBLE = 24,
+  /** An overflow menu component. */
+  OVERFLOW_MENU = 25,
+  /** A menu action item component, used inside overflow menus. */
+  MENU_ACTION_ITEM = 26,
+  /** A color picker component. */
+  COLOR_PICKER = 28
 }
 
 /** The types of component button styles. */
@@ -1132,6 +1140,16 @@ export enum ButtonStyle {
   LINK = 5,
   /** A premium button. */
   PREMIUM = 6
+}
+
+/** The types of menu action item styles. */
+export enum MenuActionItemStyle {
+  /** A default menu action item. */
+  DEFAULT = 1,
+  /** A red menu action item. */
+  DANGER = 2,
+  /** A menu action item with a link. */
+  LINK = 3
 }
 
 export enum TextInputStyle {
@@ -1199,7 +1217,7 @@ export interface SectionComponent extends BaseComponent {
   type: ComponentType.SECTION;
   /** The components included in this component. */
   components: TextDisplayComponent[];
-  accessory: ThumbnailComponent | AnyComponentButton;
+  accessory: ThumbnailComponent | AnyComponentButton | OverflowMenuComponent;
 }
 
 /** A text display component. */
@@ -1208,6 +1226,20 @@ export interface TextDisplayComponent extends BaseComponent {
   type: ComponentType.TEXT_DISPLAY;
   /** The contents of the text display. */
   content: string;
+}
+
+/** The sizes of thumbnail components. */
+export enum ThumbnailSize {
+  /** A large, responsive thumbnail. */
+  LARGE_RESPONSIVE = 0,
+  /** A large thumbnail. */
+  LARGE = 1,
+  /** A medium, responsive thumbnail. */
+  MEDIUM_RESPONSIVE = 2,
+  /** A medium thumbnail. */
+  MEDIUM = 3,
+  /** A small thumbnail. */
+  SMALL = 4
 }
 
 /** A thumbnail component. */
@@ -1220,6 +1252,8 @@ export interface ThumbnailComponent extends BaseComponent {
   description?: string;
   /** Whether to make the thumbnail a spoiler. */
   spoiler?: boolean;
+  /** The size of the thumbnail. Defaults to `LARGE_RESPONSIVE`. */
+  size?: ThumbnailSize;
 }
 
 /** A media gallery item. */
@@ -1283,6 +1317,34 @@ export interface ContainerComponent extends BaseComponent {
     | MediaGalleryComponent
     | SeparatorComponent
     | FileComponent
+    | CollapsibleComponent
+  )[];
+}
+
+/** A collapsible component. Requires the `IS_COMPONENTS_V2` message flag. */
+export interface CollapsibleComponent extends BaseComponent {
+  /** The type of component to use. */
+  type: ComponentType.COLLAPSIBLE;
+  /** The items to display in the collapsible. */
+  items: CollapsibleItem[];
+}
+
+/** An item inside a collapsible component. */
+export interface CollapsibleItem {
+  /** The title of this item. */
+  label: string;
+  /** The description of this item. */
+  description?: string;
+  /** Whether this item is expanded by default. */
+  expanded?: boolean;
+  /** The components shown when this item is expanded. */
+  components: (
+    | ComponentActionRow
+    | TextDisplayComponent
+    | SectionComponent
+    | MediaGalleryComponent
+    | SeparatorComponent
+    | FileComponent
   )[];
 }
 
@@ -1296,6 +1358,7 @@ export interface LabelComponent {
     | RadioGroupComponent
     | CheckboxGroupComponent
     | CheckboxComponent
+    | ColorPickerComponent
     | Omit<ComponentTextInput, 'label'>;
 }
 
@@ -1311,18 +1374,22 @@ export type AnyComponent =
   | SeparatorComponent
   | FileComponent
   | ContainerComponent
+  | CollapsibleComponent
   | LabelComponent
   | ComponentFileUpload
   | RadioGroupComponent
   | CheckboxGroupComponent
-  | CheckboxComponent;
+  | CheckboxComponent
+  | OverflowMenuComponent
+  | AnyMenuActionItemComponent
+  | ColorPickerComponent;
 
 /** A row of components. */
 export interface ComponentActionRow {
   /** The type of component to use. */
   type: ComponentType.ACTION_ROW;
   /** The components to show inside this row. */
-  components: (AnyComponentButton | AnySelectComponent | ComponentTextInput)[];
+  components: (AnyComponentButton | AnySelectComponent | ComponentTextInput | OverflowMenuComponent)[];
 }
 
 /** Any component button. */
@@ -1363,6 +1430,51 @@ export interface ComponentButtonPremium extends Omit<ComponentButton, 'custom_id
   style: ButtonStyle.PREMIUM;
   /** The identifier for a purchasable SKU. */
   sku_id: string;
+}
+
+/** An overflow menu component. Requires the `IS_COMPONENTS_V2` message flag. */
+export interface OverflowMenuComponent extends BaseComponent {
+  /** The type of component to use. */
+  type: ComponentType.OVERFLOW_MENU;
+  /** The groups of menu action items to show inside this menu. */
+  groups: OverflowMenuGroup[];
+}
+
+/** A group of menu action items inside an overflow menu. */
+export interface OverflowMenuGroup {
+  /** The label of this group. */
+  label?: string;
+  /** The menu action items included in this group. */
+  components: AnyMenuActionItemComponent[];
+}
+
+/** Any menu action item component. */
+export type AnyMenuActionItemComponent = MenuActionItemComponent | MenuActionItemLinkComponent;
+
+/** A regular menu action item component. */
+export interface MenuActionItemComponent extends BaseComponent {
+  /** The type of component to use. */
+  type: ComponentType.MENU_ACTION_ITEM;
+  /** The style of menu action item to show. */
+  style: MenuActionItemStyle.DEFAULT | MenuActionItemStyle.DANGER;
+  /** The identifier for this menu action item. */
+  custom_id: string;
+  /** The label of the menu action item. */
+  label: string;
+  /** The description of the menu action item. */
+  description?: string;
+  /** The emoji to show inside the menu action item. */
+  emoji?: PartialEmoji;
+  /** Whether this menu action item will show as disabled. */
+  disabled?: boolean;
+}
+
+/** A menu action item component with a link. */
+export interface MenuActionItemLinkComponent extends Omit<MenuActionItemComponent, 'custom_id' | 'style'> {
+  /** The style of menu action item to show. */
+  style: MenuActionItemStyle.LINK;
+  /** The URL for link menu action items. */
+  url: string;
 }
 
 export interface ComponentSelectBase {
@@ -1570,6 +1682,19 @@ export interface CheckboxComponent {
   default?: boolean;
 }
 
+export interface ColorPickerComponent {
+  /** The type of component to use. */
+  type: ComponentType.COLOR_PICKER;
+  /** Optional component identifier */
+  id?: number;
+  /** The identifier of the input. */
+  custom_id: string;
+  /** Whether a color is required to submit the modal. */
+  required?: boolean;
+  /** The color selected by default, as a 24-bit RGB integer (e.g. `0x5865f2`). */
+  default?: number;
+}
+
 /** @hidden */
 export interface ComponentSelectResponse {
   type:
@@ -1628,6 +1753,15 @@ export interface ComponentCheckboxResponse {
 }
 
 /** @hidden */
+export interface ComponentColorPickerResponse {
+  type: ComponentType.COLOR_PICKER;
+  custom_id: string;
+  id: number;
+  /** The selected color as a 24-bit RGB integer, or `null` if no color was selected. */
+  value: number | null;
+}
+
+/** @hidden */
 export interface ComponentLabelResponse {
   type: ComponentType.LABEL;
   id: number;
@@ -1637,7 +1771,8 @@ export interface ComponentLabelResponse {
     | ComponentFileUploadResponse
     | ComponentRadioGroupResponse
     | ComponentCheckboxGroupResponse
-    | ComponentCheckboxResponse;
+    | ComponentCheckboxResponse
+    | ComponentColorPickerResponse;
 }
 
 /** @hidden */

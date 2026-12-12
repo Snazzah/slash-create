@@ -1114,6 +1114,8 @@ export enum ComponentType {
   CHECKBOX_GROUP = 22,
   /** A checkbox component. */
   CHECKBOX = 23,
+  /** A collapsible component. */
+  COLLAPSIBLE = 24,
   /** An overflow menu component. */
   OVERFLOW_MENU = 25,
   /** A menu action item component, used inside overflow menus. */
@@ -1224,6 +1226,20 @@ export interface TextDisplayComponent extends BaseComponent {
   content: string;
 }
 
+/** The sizes of thumbnail components. */
+export enum ThumbnailSize {
+  /** A large, responsive thumbnail. */
+  LARGE_RESPONSIVE = 0,
+  /** A large thumbnail. */
+  LARGE = 1,
+  /** A medium, responsive thumbnail. */
+  MEDIUM_RESPONSIVE = 2,
+  /** A medium thumbnail. */
+  MEDIUM = 3,
+  /** A small thumbnail. */
+  SMALL = 4
+}
+
 /** A thumbnail component. */
 export interface ThumbnailComponent extends BaseComponent {
   /** The type of component to use. */
@@ -1234,6 +1250,8 @@ export interface ThumbnailComponent extends BaseComponent {
   description?: string;
   /** Whether to make the thumbnail a spoiler. */
   spoiler?: boolean;
+  /** The size of the thumbnail. Defaults to `LARGE_RESPONSIVE`. */
+  size?: ThumbnailSize;
 }
 
 /** A media gallery item. */
@@ -1297,6 +1315,34 @@ export interface ContainerComponent extends BaseComponent {
     | MediaGalleryComponent
     | SeparatorComponent
     | FileComponent
+    | CollapsibleComponent
+  )[];
+}
+
+/** A collapsible component. Requires the `IS_COMPONENTS_V2` message flag. */
+export interface CollapsibleComponent extends BaseComponent {
+  /** The type of component to use. */
+  type: ComponentType.COLLAPSIBLE;
+  /** The items to display in the collapsible. */
+  items: CollapsibleItem[];
+}
+
+/** An item inside a collapsible component. */
+export interface CollapsibleItem {
+  /** The title of this item. */
+  label: string;
+  /** The description of this item. */
+  description?: string;
+  /** Whether this item is expanded by default. */
+  expanded?: boolean;
+  /** The components shown when this item is expanded. */
+  components: (
+    | ComponentActionRow
+    | TextDisplayComponent
+    | SectionComponent
+    | MediaGalleryComponent
+    | SeparatorComponent
+    | FileComponent
   )[];
 }
 
@@ -1325,6 +1371,7 @@ export type AnyComponent =
   | SeparatorComponent
   | FileComponent
   | ContainerComponent
+  | CollapsibleComponent
   | LabelComponent
   | ComponentFileUpload
   | RadioGroupComponent

@@ -7,14 +7,39 @@ import {
   PartialApplicationCommand,
   PermissionNames
 } from './constants';
-import { CommandContext } from './structures/interfaces/commandContext';
+import { TypedCommandContext } from './structures/interfaces/commandContext';
 import { BaseSlashCreator } from './creator';
 import { oneLine, validateOptions } from './util';
 import { AutocompleteContext } from './structures/interfaces/autocompleteContext';
 import { Permissions } from './structures/permissions';
 
-/** Represents a Discord slash command. */
-export class SlashCommand<T = any> {
+/**
+ * Represents a Discord slash command.
+ *
+ * To infer the options and subcommands of the command's context, define the options with {@link defineOptions}
+ * and pass their type as the second type parameter. The inferred context is then available as `this['$context']`.
+ * @example
+ * const options = defineOptions([
+ *   { type: CommandOptionType.STRING, name: 'food', description: 'What food do you like?', required: true }
+ * ]);
+ *
+ * class OrderCommand extends SlashCommand<any, typeof options> {
+ *   constructor(creator: SlashCreator) {
+ *     super(creator, { name: 'order', description: 'Order some food.', options });
+ *   }
+ *
+ *   async run(ctx: this['$context']) {
+ *     ctx.options.food; // string
+ *   }
+ * }
+ */
+export class SlashCommand<T = any, Options extends readonly ApplicationCommandOption[] = any> {
+  /**
+   * The context this command runs with, inferred from the options of the command.
+   * This only exists as a type to be used with `this['$context']`, and has no value when running.
+   */
+  declare readonly $context: TypedCommandContext<Options>;
+
   /** The command's name. */
   readonly commandName: string;
   /** The localiztions for the command name. */
@@ -74,7 +99,7 @@ export class SlashCommand<T = any> {
    * @param creator The instantiating creator.
    * @param opts The options for the command.
    */
-  constructor(creator: BaseSlashCreator, opts: SlashCommandOptions) {
+  constructor(creator: BaseSlashCreator, opts: SlashCommandOptions & TypedCommandOptions<Options>) {
     if (this.constructor.name === 'SlashCommand') throw new Error('The base SlashCommand cannot be instantiated.');
     this.creator = creator;
 
@@ -177,7 +202,7 @@ export class SlashCommand<T = any> {
    * @param ctx The triggering context
    * @return {boolean|string} Whether the member has permission, or an error message to respond with if they don't
    */
-  hasPermission(ctx: CommandContext): boolean | string {
+  hasPermission(ctx: TypedCommandContext<Options>): boolean | string {
     if (this.requiredPermissions && this.forcePermissions && ctx.member) {
       const missing = ctx.member.permissions.missing(this.requiredPermissions);
       if (missing.length > 0) {
@@ -205,7 +230,7 @@ export class SlashCommand<T = any> {
    * - permission: `response` ({@link string}) to send
    * - throttling: `throttle` ({@link Object}), `remaining` ({@link number}) time in seconds
    */
-  onBlock(ctx: CommandContext, reason: string, data?: any): any {
+  onBlock(ctx: TypedCommandContext<Options>, reason: string, data?: any): any {
     switch (reason) {
       case 'permission': {
         if (data.response) return ctx.send({ content: data.response, ephemeral: true });
@@ -232,7 +257,7 @@ export class SlashCommand<T = any> {
    * @param err Error that was thrown
    * @param ctx Command context the command is running from
    */
-  onError(err: Error, ctx: CommandContext): any {
+  onError(err: Error, ctx: TypedCommandContext<Options>): any {
     if (!ctx.expired && !ctx.initiallyResponded)
       return ctx.send({ content: 'An error occurred while running the command.', ephemeral: true });
   }
@@ -251,7 +276,7 @@ export class SlashCommand<T = any> {
    * Called in order to throttle command usages before running.
    * @param ctx The context being throttled
    */
-  async throttle(ctx: CommandContext): Promise<ThrottleResult | null> {
+  async throttle(ctx: TypedCommandContext<Options>): Promise<ThrottleResult | null> {
     if (!this.throttling) return null;
     const userID = ctx.user.id;
 
@@ -287,7 +312,7 @@ export class SlashCommand<T = any> {
    * @param ctx The context of the interaction
    */
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  async run(ctx: CommandContext): Promise<any> {
+  async run(ctx: TypedCommandContext<Options>): Promise<any> {
     throw new Error(`${this.constructor.name} doesn't have a run() method.`);
   }
 
@@ -306,7 +331,7 @@ export class SlashCommand<T = any> {
    * @param ctx The context of the interaction
    * @private
    */
-  finalize(response: any, ctx: CommandContext): any {
+  finalize(response: any, ctx: TypedCommandContext<Options>): any {
     if (!response && !ctx.initiallyResponded) return;
 
     if (typeof response === 'string' || (response && response.constructor && response.constructor.name === 'Object'))
@@ -402,6 +427,14 @@ export interface SlashCommandOptions {
   /** For entry point commands, whether to have the application or Discord handle this command. */
   handler?: EntryPointHandlerType;
 }
+
+/**
+ * Requires the options given to a {@link SlashCommand} to match the options in its type parameter.
+ * @hidden
+ */
+export type TypedCommandOptions<Options extends readonly ApplicationCommandOption[]> = 0 extends 1 & Options
+  ? unknown
+  : { options: Options };
 
 /** The throttling options for a {@link SlashCommand}. */
 export interface ThrottlingOptions {

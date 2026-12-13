@@ -11,6 +11,7 @@ export * from './node/util';
 
 export * from './util/bitfield';
 export * from './util/collection';
+export * from './util/commandOptions';
 
 export * from './rest/DiscordHTTPError';
 export * from './rest/DiscordRESTError';

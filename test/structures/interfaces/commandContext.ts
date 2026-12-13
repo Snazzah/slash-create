@@ -50,6 +50,7 @@ describe('CommandContext', () => {
 
       it('does not have options in the context', () => expect(ctx.options).to.deep.equal({}));
       it('does not have subcommands in the context', () => expect(ctx.subcommands).to.deep.equal([]));
+      it('has an empty subcommand in the context', () => expect(ctx.subcommand).to.equal(''));
     });
 
     describe('For an interaction with options', () => {
@@ -65,6 +66,7 @@ describe('CommandContext', () => {
       it('has an empty options object within the sub-command', () =>
         expect(ctx.options).to.deep.equal({ 'sub-command': {} }));
       it('has a subcommand in the context', () => expect(ctx.subcommands).to.deep.equal(['sub-command']));
+      it('has the subcommand as a string in the context', () => expect(ctx.subcommand).to.equal('sub-command'));
     });
 
     describe('For an interaction with a sub-command group', () => {
@@ -74,6 +76,11 @@ describe('CommandContext', () => {
         expect(ctx.options).to.deep.equal({ 'sub-command-group': { 'sub-command': {} } }));
       it('has subcommands in the context', () =>
         expect(ctx.subcommands).to.deep.equal(['sub-command-group', 'sub-command']));
+      it('has the joined subcommands in the context', () =>
+        expect(ctx.subcommand).to.equal('sub-command-group sub-command'));
+      it('is in the sub-command group', () => expect(ctx.inSubcommand('sub-command-group')).to.equal(true));
+      it('is in the full sub-command', () => expect(ctx.inSubcommand('sub-command-group sub-command')).to.equal(true));
+      it('is not in a partially matching name', () => expect(ctx.inSubcommand('sub-command')).to.equal(false));
     });
 
     describe('For an interaction with a sub-command with options', () => {

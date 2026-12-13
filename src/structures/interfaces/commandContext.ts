@@ -1,10 +1,26 @@
 import { RespondFunction } from '../../server';
 import { BaseSlashCreator } from '../../creator';
-import { AnyCommandOption, ApplicationCommandType, InteractionRequestData } from '../../constants';
+import {
+  AnyCommandOption,
+  ApplicationCommandOption,
+  ApplicationCommandType,
+  InteractionRequestData
+} from '../../constants';
 import { ModalSendableContext } from './modalSendableContext';
+import type { CommandUsage, InferCommandUsages } from '../../util/commandOptions';
 
-/** Context representing a command interaction. */
-export class CommandContext<ServerContext extends any = unknown> extends ModalSendableContext<ServerContext> {
+/**
+ * Context representing a command interaction.
+ *
+ * To infer {@link CommandContext#options} and {@link CommandContext#subcommands} from the options of a command,
+ * define the options with {@link defineOptions} and use {@link TypedCommandContext}.
+ */
+export class CommandContext<
+  ServerContext extends any = unknown,
+  Options extends { [key: string]: any } = { [key: string]: any },
+  Subcommands extends string[] = string[],
+  Subcommand extends string = string
+> extends ModalSendableContext<ServerContext> {
   /** The full interaction data. */
   readonly data: InteractionRequestData;
 
@@ -20,9 +36,19 @@ export class CommandContext<ServerContext extends any = unknown> extends ModalSe
    * The options given to the command.
    * @see https://slash-create.js.org/#/docs/main/latest/general/context-options
    */
-  readonly options: { [key: string]: any };
+  readonly options: Options;
   /** The subcommands the member used in order. */
-  readonly subcommands: string[];
+  readonly subcommands: Subcommands;
+  /**
+   * The subcommands the member used, joined with a space. This is an empty string if no subcommand was used.
+   * With a {@link TypedCommandContext}, checking this narrows down {@link CommandContext#options}.
+   * @example
+   * switch (ctx.subcommand) {
+   *   case 'role give':
+   *     return ctx.options.role.give.user;
+   * }
+   */
+  readonly subcommand: Subcommand;
 
   /** Whether the context is from a webserver. */
   private webserverMode: boolean;
@@ -52,8 +78,9 @@ export class CommandContext<ServerContext extends any = unknown> extends ModalSe
     this.commandName = data.data.name;
     this.commandID = data.data.id;
     if (data.data.target_id) this.targetID = data.data.target_id;
-    this.options = data.data.options ? CommandContext.convertOptions(data.data.options) : {};
-    this.subcommands = data.data.options ? CommandContext.getSubcommandArray(data.data.options) : [];
+    this.options = (data.data.options ? CommandContext.convertOptions(data.data.options) : {}) as Options;
+    this.subcommands = (data.data.options ? CommandContext.getSubcommandArray(data.data.options) : []) as Subcommands;
+    this.subcommand = this.subcommands.join(' ') as Subcommand;
 
     // Auto-defer if no response was given in 2 seconds
     if (useTimeout) this._timeout = setTimeout(() => this.defer(deferEphemeral || false), 2000);
@@ -86,6 +113,24 @@ export class CommandContext<ServerContext extends any = unknown> extends ModalSe
     else return null;
   }
 
+  /**
+   * Whether the member used a subcommand, or any subcommand inside of a subcommand group.
+   * With a {@link TypedCommandContext}, this narrows down {@link CommandContext#options}
+   * like checking {@link CommandContext#subcommand} would, but can cover a whole group at once.
+   * @param name The name of the subcommand group or subcommand, or both joined with a space
+   * @example
+   * if (ctx.inSubcommand('role')) {
+   *   ctx.subcommand; // 'role give' | 'role list'
+   *   ctx.options.role; // { give: ... } | { list: ... }
+   * }
+   */
+  inSubcommand<Context extends { readonly subcommand: string }, Name extends SubcommandPrefix<Context['subcommand']>>(
+    this: Context,
+    name: Name
+  ): this is WithinSubcommand<Context, Name> {
+    return this.subcommand === name || this.subcommand.startsWith(`${name} `);
+  }
+
   /** @private */
   static convertOptions(options: AnyCommandOption[]) {
     const convertedOptions: { [key: string]: any } = {};
@@ -109,3 +154,45 @@ export class CommandContext<ServerContext extends any = unknown> extends ModalSe
 }
 
 export const Context = CommandContext;
+
+/**
+ * A {@link CommandContext} with its options and subcommands inferred from command options
+ * that were defined with {@link defineOptions}.
+ * @example
+ * const options = defineOptions([
+ *   { type: CommandOptionType.STRING, name: 'food', description: 'What food do you like?', required: true },
+ *   { type: CommandOptionType.INTEGER, name: 'amount', description: 'How many do you want?' }
+ * ]);
+ *
+ * class OrderCommand extends SlashCommand {
+ *   constructor(creator: SlashCreator) {
+ *     super(creator, { name: 'order', description: 'Order some food.', options });
+ *   }
+ *
+ *   async run(ctx: TypedCommandContext<typeof options>) {
+ *     ctx.options.food; // string
+ *     ctx.options.amount; // number | undefined
+ *   }
+ * }
+ */
+export type TypedCommandContext<
+  Options extends readonly ApplicationCommandOption[],
+  ServerContext extends any = unknown
+> = CommandUsageContext<InferCommandUsages<Options>, ServerContext>;
+
+/** @hidden */
+type CommandUsageContext<Usage, ServerContext> = Usage extends CommandUsage
+  ? CommandContext<ServerContext, Usage['options'], Usage['subcommands'], Usage['subcommand']>
+  : never;
+
+/** @hidden */
+type SubcommandPrefix<Subcommand extends string> =
+  | Subcommand
+  | (Subcommand extends `${infer Group} ${string}` ? Group : never);
+
+/** @hidden */
+type WithinSubcommand<Context extends { readonly subcommand: string }, Name extends string> = Context extends unknown
+  ? string extends Context['subcommand']
+    ? Context & { readonly subcommand: Name | `${Name} ${string}` }
+    : Extract<Context, { readonly subcommand: Name | `${Name} ${string}` }>
+  : never;

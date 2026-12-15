@@ -5,6 +5,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+## [7.2.0] - 2026-12-13
+### Added:
+- Command option types can now be inferred in TypeScript with `defineOptions`, `this['$context']` and `TypedCommandContext`, typing `ctx.options`, `ctx.subcommands`, `ctx.subcommand` and `ctx.inSubcommand()` from the command's options
+- Opt-in AWS Lambda response streaming with `new AWSLambdaServer(module.exports, 'interactions', { streaming: true })`, allowing `defer()` and follow-ups within the same Lambda ([#623](https://github.com/Snazzah/slash-create/issues/623), [#664](https://github.com/Snazzah/slash-create/pull/664))
+- Added `actor` to messages
+- Added collapsibles ([#659](https://github.com/Snazzah/slash-create/pull/659)), overflow menus ([#658](https://github.com/Snazzah/slash-create/pull/658)), thumbnail sizes ([#660](https://github.com/Snazzah/slash-create/pull/660)), and color pickers ([#661](https://github.com/Snazzah/slash-create/pull/661)) (to be released this week on Discord)
+### Changed:
+- Command and option names are now only validated by length (1-32 characters) instead of a regex ([#657](https://github.com/Snazzah/slash-create/issues/657))
+- The buffered `AWSLambdaServer` handler is now async instead of callback-style ([#666](https://github.com/Snazzah/slash-create/pull/666))
+### Fixed:
+- Added missing modal submit response types for text displays, file uploads, radio groups, checkbox groups and checkboxes ([#662](https://github.com/Snazzah/slash-create/pull/662))
+- `VercelServer` type declarations no longer depend on `@vercel/node` being installed
 ## [7.1.0] - 2026-11-02
 ### Added:
 - Added `ChannelFlags` as well as `lastPinTimestamp`, `applicationID` and `appPermissions` to channels
@@ -676,7 +688,7 @@ This release features mostly completed documentation and changes to the packages
 ## [0.1.0] - 2020-12-15
 - Initial release.
 
-[Unreleased]: https://github.com/Snazzah/slash-create/compare/v7.1.0...HEAD
+[Unreleased]: https://github.com/Snazzah/slash-create/compare/v7.2.0...HEAD
 [0.1.0]: https://github.com/Snazzah/slash-create/releases/tag/v0.1.0
 [0.2.0]: https://github.com/Snazzah/slash-create/compare/v0.1.0...v0.2.0
 [1.0.0]: https://github.com/Snazzah/slash-create/compare/v0.2.0...v1.0.0
@@ -768,3 +780,4 @@ This release features mostly completed documentation and changes to the packages
 [6.8.1]: https://github.com/Snazzah/slash-create/compare/v6.8.0...v6.8.1
 [7.0.0]: https://github.com/Snazzah/slash-create/compare/v6.8.1...v7.0.0
 [7.1.0]: https://github.com/Snazzah/slash-create/compare/v7.0.0...v7.1.0
+[7.2.0]: https://github.com/Snazzah/slash-create/compare/v7.1.0...v7.2.0

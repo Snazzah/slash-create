@@ -9,7 +9,7 @@ export class DiscordRESTError extends Error {
   readonly res: Response;
   /** The response class from a {@link Server}. */
   readonly response: any;
-  /** The error code from the response. */
+  /** The error code from Discord, or `-1` if the response has none. The HTTP status is in `res.status`. */
   readonly code: number;
   /** The message of the error. */
   readonly message: string;
@@ -28,9 +28,9 @@ export class DiscordRESTError extends Error {
     this.req = req;
     this.res = res;
     this.response = response;
-    this.code = +response.code || -1;
+    this.code = +response?.code || -1;
 
-    let message = response?.message || 'Unknown error';
+    let message = response?.message || `${res.status} ${res.statusText || 'Unknown error'}`;
     if (response?.errors) message += '\n  ' + this.flattenErrors(response.errors).join('\n  ');
     else if (response) {
       const errors = this.flattenErrors(response);

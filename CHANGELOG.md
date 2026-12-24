@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+## [7.2.1] - 2026-12-23
+### Fixed:
+- `DiscordRESTError` no longer throws a `TypeError` on error responses without a JSON body, and now uses the HTTP status as its message instead ([#668](https://github.com/Snazzah/slash-create/pull/668))
 ## [7.2.0] - 2026-12-13
 ### Added:
 - Command option types can now be inferred in TypeScript with `defineOptions`, `this['$context']` and `TypedCommandContext`, typing `ctx.options`, `ctx.subcommands`, `ctx.subcommand` and `ctx.inSubcommand()` from the command's options
@@ -688,7 +691,7 @@ This release features mostly completed documentation and changes to the packages
 ## [0.1.0] - 2020-12-15
 - Initial release.
 
-[Unreleased]: https://github.com/Snazzah/slash-create/compare/v7.2.0...HEAD
+[Unreleased]: https://github.com/Snazzah/slash-create/compare/v7.2.1...HEAD
 [0.1.0]: https://github.com/Snazzah/slash-create/releases/tag/v0.1.0
 [0.2.0]: https://github.com/Snazzah/slash-create/compare/v0.1.0...v0.2.0
 [1.0.0]: https://github.com/Snazzah/slash-create/compare/v0.2.0...v1.0.0
@@ -781,3 +784,4 @@ This release features mostly completed documentation and changes to the packages
 [7.0.0]: https://github.com/Snazzah/slash-create/compare/v6.8.1...v7.0.0
 [7.1.0]: https://github.com/Snazzah/slash-create/compare/v7.0.0...v7.1.0
 [7.2.0]: https://github.com/Snazzah/slash-create/compare/v7.1.0...v7.2.0
+[7.2.1]: https://github.com/Snazzah/slash-create/compare/v7.2.0...v7.2.1

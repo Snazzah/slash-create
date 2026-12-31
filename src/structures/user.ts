@@ -102,8 +102,8 @@ export class User {
     if (!size || size < ImageSizeBoundaries.MINIMUM || size > ImageSizeBoundaries.MAXIMUM || size & (size - 1))
       size = this._creator.options.defaultImageSize;
 
-    // The CDN serves AVIF as a static image unless animation is requested
-    const animated = format?.toLowerCase() === 'avif' && this.avatar.startsWith('a_') ? '&animated=true' : '';
+    // The CDN serves WebP and AVIF as static images unless animation is requested
+    const animated = /^(webp|avif)$/i.test(format!) && this.avatar.startsWith('a_') ? '&animated=true' : '';
 
     return `${CDN_URL}${Endpoints.USER_AVATAR(this.id, this.avatar)}.${format}?size=${size}${animated}`;
   }

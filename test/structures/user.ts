@@ -4,8 +4,9 @@ chai.use(chaiAsPromised);
 import 'mocha';
 const expect = chai.expect;
 
+import { ResolvedMember } from '../../src/structures/resolvedMember';
 import { User } from '../../src/structures/user';
-import { creator, userAvatar } from '../__util__/constants';
+import { creator, userAnimatedAvatar, userAvatar } from '../__util__/constants';
 
 describe('User', () => {
   describe('constructor', () => {
@@ -19,6 +20,44 @@ describe('User', () => {
         avatar: userAvatar.avatar,
         _flags: userAvatar.public_flags
       });
+    });
+  });
+
+  describe('.dynamicAvatarURL()', () => {
+    const base = 'https://cdn.discordapp.com/avatars/0';
+
+    it('should support AVIF', () => {
+      const user = new User(userAvatar, creator);
+      expect(user.dynamicAvatarURL('avif', 256)).to.equal(`${base}/avy.avif?size=256`);
+    });
+
+    it('should request animated AVIFs for animated avatars', () => {
+      const user = new User(userAnimatedAvatar, creator);
+      expect(user.dynamicAvatarURL('avif', 256)).to.equal(`${base}/a_vy.avif?size=256&animated=true`);
+    });
+
+    it('should still default to GIF for animated avatars', () => {
+      const user = new User(userAnimatedAvatar, creator);
+      expect(user.dynamicAvatarURL(undefined, 256)).to.equal(`${base}/a_vy.gif?size=256`);
+    });
+  });
+});
+
+describe('ResolvedMember', () => {
+  describe('.dynamicAvatarURL()', () => {
+    const getURL = (avatar: string) =>
+      new ResolvedMember({ avatar, roles: [], permissions: '0' } as any, userAvatar, creator, '1').dynamicAvatarURL(
+        'avif',
+        256
+      );
+    const base = 'https://cdn.discordapp.com/guilds/1/users/0/avatars';
+
+    it('should support AVIF', () => {
+      expect(getURL('avy')).to.equal(`${base}/avy.avif?size=256`);
+    });
+
+    it('should request animated AVIFs for animated avatars', () => {
+      expect(getURL('a_vy')).to.equal(`${base}/a_vy.avif?size=256&animated=true`);
     });
   });
 });

@@ -102,7 +102,10 @@ export class User {
     if (!size || size < ImageSizeBoundaries.MINIMUM || size > ImageSizeBoundaries.MAXIMUM || size & (size - 1))
       size = this._creator.options.defaultImageSize;
 
-    return `${CDN_URL}${Endpoints.USER_AVATAR(this.id, this.avatar)}.${format}?size=${size}`;
+    // The CDN serves AVIF as a static image unless animation is requested
+    const animated = format?.toLowerCase() === 'avif' && this.avatar.startsWith('a_') ? '&animated=true' : '';
+
+    return `${CDN_URL}${Endpoints.USER_AVATAR(this.id, this.avatar)}.${format}?size=${size}${animated}`;
   }
 
   /** The URL of the user's avatar decoration. */

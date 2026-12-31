@@ -1826,9 +1826,9 @@ export interface AttachmentData {
 }
 
 /** Any image format supported by Discord. */
-export type ImageFormat = 'jpg' | 'jpeg' | 'png' | 'webp' | 'gif';
+export type ImageFormat = 'jpg' | 'jpeg' | 'png' | 'webp' | 'avif' | 'gif';
 
-export const ImageFormats = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+export const ImageFormats = ['jpg', 'jpeg', 'png', 'webp', 'avif', 'gif'];
 
 export const ImageSizeBoundaries = {
   MINIMUM: 16,

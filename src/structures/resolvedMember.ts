@@ -106,6 +106,9 @@ export class ResolvedMember {
     if (!size || size < ImageSizeBoundaries.MINIMUM || size > ImageSizeBoundaries.MAXIMUM)
       size = this._creator.options.defaultImageSize;
 
-    return `${CDN_URL}${Endpoints.GUILD_MEMBER_AVATAR(this.guildID, this.id, this.avatar)}.${format}?size=${size}`;
+    // The CDN serves AVIF as a static image unless animation is requested
+    const animated = format?.toLowerCase() === 'avif' && this.avatar.startsWith('a_') ? '&animated=true' : '';
+
+    return `${CDN_URL}${Endpoints.GUILD_MEMBER_AVATAR(this.guildID, this.id, this.avatar)}.${format}?size=${size}${animated}`;
   }
 }
